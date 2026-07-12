@@ -214,6 +214,105 @@
     .alert-info { background: var(--accent-light); color: #3730a3; border: 1px solid #c7d2fe; }
 
     #reset-btn { position: absolute; top: 16px; right: 32px; }
+
+    /* ── View tabs ── */
+    .tab-row {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 16px 24px 0;
+      display: flex;
+      gap: 8px;
+    }
+    .tab-btn {
+      padding: 9px 18px;
+      border-radius: 8px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: .88rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tab-btn.active { background: var(--accent-light); color: var(--accent); }
+
+    /* ── Activity log ── */
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    .form-field label { font-size: .8rem; font-weight: 600; color: var(--muted); display: block; margin-bottom: 6px; }
+    .form-field input, .form-field textarea {
+      width: 100%;
+      padding: 8px 12px;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      font-size: .9rem;
+      color: var(--text);
+      background: var(--surface);
+      font-family: inherit;
+    }
+    .form-field input:focus, .form-field textarea:focus { outline: none; border-color: var(--accent); }
+    .form-field.wide { grid-column: 1 / -1; }
+
+    .chip-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 20px;
+      background: var(--accent-light);
+      color: var(--accent);
+      font-size: .85rem;
+      font-weight: 600;
+    }
+    .chip button {
+      border: none;
+      background: none;
+      color: var(--accent);
+      cursor: pointer;
+      font-size: .95rem;
+      line-height: 1;
+      padding: 0;
+      opacity: .6;
+    }
+    .chip button:hover { opacity: 1; }
+
+    .attendee-row { display: flex; flex-wrap: wrap; gap: 10px; }
+    .attendee-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 14px;
+      border-radius: 20px;
+      border: 1.5px solid var(--border);
+      font-size: .85rem;
+      cursor: pointer;
+      user-select: none;
+    }
+    .attendee-pill input { cursor: pointer; }
+    .attendee-pill.checked { border-color: var(--accent); background: var(--accent-light); color: var(--accent); }
+
+    .entry-card {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px 18px;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+    }
+    .entry-card:last-child { margin-bottom: 0; }
+    .entry-card .entry-title { font-weight: 700; font-size: .98rem; margin-bottom: 2px; }
+    .entry-card .entry-meta { font-size: .82rem; color: var(--muted); margin-bottom: 8px; }
+    .entry-card .entry-notes { font-size: .85rem; color: var(--text); margin-bottom: 8px; }
+    .entry-card .entry-attendees { display: flex; flex-wrap: wrap; gap: 6px; }
+    .entry-card .delete-btn { background: none; border: none; color: var(--muted); cursor: pointer; font-size: .85rem; flex-shrink: 0; }
+    .entry-card .delete-btn:hover { color: var(--danger); }
+    .empty-state { color: var(--muted); font-size: .88rem; text-align: center; padding: 20px 0; }
   </style>
 </head>
 <body>
@@ -223,7 +322,14 @@
   <span id="file-name-display"></span>
 </header>
 
+<div class="tab-row">
+  <button class="tab-btn active" id="tab-finance" onclick="switchView('finance')">Finance Dashboard</button>
+  <button class="tab-btn" id="tab-activity" onclick="switchView('activity')">Activity Log</button>
+</div>
+
 <main>
+
+<div id="finance-view">
 
   <!-- Upload -->
   <div id="upload-section">
@@ -285,6 +391,58 @@
       </div>
     </div>
   </div>
+
+</div>
+
+<div id="activity-view" style="display:none">
+
+  <div class="card" style="margin-bottom:20px">
+    <h3>Family Members</h3>
+    <div class="chip-row" id="member-chip-row"></div>
+    <div style="display:flex;gap:10px;max-width:360px">
+      <input type="text" id="new-member-input" placeholder="Add a family member's name" style="flex:1;padding:8px 12px;border:1.5px solid var(--border);border-radius:8px;font-size:.9rem" onkeydown="if(event.key==='Enter'){event.preventDefault();addFamilyMember();}">
+      <button class="btn btn-primary" onclick="addFamilyMember()">Add</button>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:20px">
+    <h3>Log something you did today</h3>
+    <div id="activity-alert-area"></div>
+    <div class="form-grid">
+      <div class="form-field wide">
+        <label for="entry-title">What did you do?</label>
+        <input type="text" id="entry-title" placeholder="e.g. Dinner at Luigi's">
+      </div>
+      <div class="form-field">
+        <label for="entry-date">Date</label>
+        <input type="date" id="entry-date">
+      </div>
+      <div class="form-field">
+        <label for="entry-start">Start time (optional)</label>
+        <input type="time" id="entry-start">
+      </div>
+      <div class="form-field">
+        <label for="entry-end">End time (optional)</label>
+        <input type="time" id="entry-end">
+      </div>
+      <div class="form-field wide">
+        <label>Who went?</label>
+        <div class="attendee-row" id="attendee-picker"></div>
+      </div>
+      <div class="form-field wide">
+        <label for="entry-notes">Notes (optional)</label>
+        <textarea id="entry-notes" rows="2" placeholder="Anything worth remembering?"></textarea>
+      </div>
+    </div>
+    <button class="btn btn-primary" onclick="addActivityEntry()">Save Entry</button>
+  </div>
+
+  <div class="card">
+    <h3>Past Entries</h3>
+    <div id="entries-list"></div>
+  </div>
+
+</div>
 
 </main>
 
@@ -577,6 +735,167 @@ function resetAll() {
   if (pieChartInst) { pieChartInst.destroy(); pieChartInst = null; }
   if (barChartInst) { barChartInst.destroy(); barChartInst = null; }
 }
+
+// ── View switching ───────────────────────────────────────────────────────
+function switchView(view) {
+  document.getElementById('finance-view').style.display = view === 'finance' ? '' : 'none';
+  document.getElementById('activity-view').style.display = view === 'activity' ? '' : 'none';
+  document.getElementById('tab-finance').classList.toggle('active', view === 'finance');
+  document.getElementById('tab-activity').classList.toggle('active', view === 'activity');
+}
+
+// ── Activity log: family members ─────────────────────────────────────────
+const MEMBERS_KEY = 'ffd_family_members';
+const ENTRIES_KEY = 'ffd_activity_entries';
+
+let familyMembers = JSON.parse(localStorage.getItem(MEMBERS_KEY) || '[]');
+let activityEntries = JSON.parse(localStorage.getItem(ENTRIES_KEY) || '[]');
+let selectedAttendees = new Set();
+
+function saveFamilyMembers() { localStorage.setItem(MEMBERS_KEY, JSON.stringify(familyMembers)); }
+function saveActivityEntries() { localStorage.setItem(ENTRIES_KEY, JSON.stringify(activityEntries)); }
+
+function addFamilyMember() {
+  const input = document.getElementById('new-member-input');
+  const name = input.value.trim();
+  if (!name) return;
+  if (familyMembers.some(m => m.toLowerCase() === name.toLowerCase())) { input.value = ''; return; }
+  familyMembers.push(name);
+  saveFamilyMembers();
+  input.value = '';
+  renderFamilyMembers();
+  renderAttendeePicker();
+}
+
+function removeFamilyMember(name) {
+  familyMembers = familyMembers.filter(m => m !== name);
+  selectedAttendees.delete(name);
+  saveFamilyMembers();
+  renderFamilyMembers();
+  renderAttendeePicker();
+}
+
+function renderFamilyMembers() {
+  const row = document.getElementById('member-chip-row');
+  if (!familyMembers.length) {
+    row.innerHTML = `<span class="empty-state" style="padding:0">No family members added yet.</span>`;
+    return;
+  }
+  row.innerHTML = familyMembers.map(name => `
+    <span class="chip">${escapeHtml(name)}<button onclick="removeFamilyMember('${escapeAttr(name)}')" title="Remove">&times;</button></span>
+  `).join('');
+}
+
+// ── Activity log: entry form ─────────────────────────────────────────────
+function renderAttendeePicker() {
+  const picker = document.getElementById('attendee-picker');
+  if (!familyMembers.length) {
+    picker.innerHTML = `<span class="empty-state" style="padding:0">Add family members above to choose who went.</span>`;
+    return;
+  }
+  picker.innerHTML = familyMembers.map(name => {
+    const checked = selectedAttendees.has(name);
+    return `
+      <label class="attendee-pill ${checked ? 'checked' : ''}">
+        <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleAttendee('${escapeAttr(name)}', this.checked)" style="display:none">
+        ${escapeHtml(name)}
+      </label>`;
+  }).join('');
+}
+
+function toggleAttendee(name, checked) {
+  if (checked) selectedAttendees.add(name); else selectedAttendees.delete(name);
+  renderAttendeePicker();
+}
+
+function addActivityEntry() {
+  const title = document.getElementById('entry-title').value.trim();
+  const date = document.getElementById('entry-date').value;
+  const start = document.getElementById('entry-start').value;
+  const end = document.getElementById('entry-end').value;
+  const notes = document.getElementById('entry-notes').value.trim();
+
+  const alerts = document.getElementById('activity-alert-area');
+  alerts.innerHTML = '';
+  if (!title) { alerts.innerHTML = `<div class="alert alert-warn">Tell us what you did.</div>`; return; }
+  if (!date) { alerts.innerHTML = `<div class="alert alert-warn">A date is required.</div>`; return; }
+
+  activityEntries.push({
+    id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+    title, date, start, end, notes,
+    attendees: [...selectedAttendees],
+  });
+  saveActivityEntries();
+
+  document.getElementById('entry-title').value = '';
+  document.getElementById('entry-start').value = '';
+  document.getElementById('entry-end').value = '';
+  document.getElementById('entry-notes').value = '';
+  selectedAttendees.clear();
+  renderAttendeePicker();
+  renderActivityEntries();
+}
+
+function deleteActivityEntry(id) {
+  activityEntries = activityEntries.filter(e => e.id !== id);
+  saveActivityEntries();
+  renderActivityEntries();
+}
+
+function formatEntryMeta(entry) {
+  const d = new Date(entry.date + 'T00:00:00');
+  let meta = isNaN(d.getTime()) ? entry.date : d.toLocaleDateString('default', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+  if (entry.start) meta += ` · ${formatTime(entry.start)}`;
+  if (entry.end) meta += `–${formatTime(entry.end)}`;
+  return meta;
+}
+
+function formatTime(t) {
+  const [h, m] = t.split(':').map(Number);
+  const period = h >= 12 ? 'PM' : 'AM';
+  const hour12 = h % 12 === 0 ? 12 : h % 12;
+  return `${hour12}:${String(m).padStart(2,'0')} ${period}`;
+}
+
+function renderActivityEntries() {
+  const list = document.getElementById('entries-list');
+  if (!activityEntries.length) {
+    list.innerHTML = `<div class="empty-state">No entries yet — log something above to get started.</div>`;
+    return;
+  }
+  const sorted = [...activityEntries].sort((a, b) => {
+    const keyA = a.date + 'T' + (a.start || '00:00');
+    const keyB = b.date + 'T' + (b.start || '00:00');
+    return keyB.localeCompare(keyA);
+  });
+  list.innerHTML = sorted.map(entry => `
+    <div class="entry-card">
+      <div>
+        <div class="entry-title">${escapeHtml(entry.title)}</div>
+        <div class="entry-meta">${formatEntryMeta(entry)}</div>
+        ${entry.notes ? `<div class="entry-notes">${escapeHtml(entry.notes)}</div>` : ''}
+        <div class="entry-attendees">${
+          entry.attendees.length
+            ? entry.attendees.map(a => `<span class="tag">${escapeHtml(a)}</span>`).join('')
+            : `<span class="tag" style="background:var(--bg);color:var(--muted)">Just me</span>`
+        }</div>
+      </div>
+      <button class="delete-btn" onclick="deleteActivityEntry('${entry.id}')" title="Delete entry">Delete</button>
+    </div>
+  `).join('');
+}
+
+// ── Escaping helpers ──────────────────────────────────────────────────────
+function escapeHtml(str) {
+  return String(str).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+}
+function escapeAttr(str) { return escapeHtml(str).replace(/'/g, '&#39;'); }
+
+// ── Activity log init ────────────────────────────────────────────────────
+document.getElementById('entry-date').valueAsDate = new Date();
+renderFamilyMembers();
+renderAttendeePicker();
+renderActivityEntries();
 </script>
 </body>
 </html>
